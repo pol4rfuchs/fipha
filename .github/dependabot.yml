@@ -1,0 +1,20 @@
+version: 2
+
+# Major updates are left out on purpose: they need code changes (for example
+# MQTTnet 5 has no ManagedClient). Check for them by hand now and then.
+updates:
+  - package-ecosystem: "nuget"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"

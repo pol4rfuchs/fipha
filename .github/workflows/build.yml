@@ -1,0 +1,24 @@
+name: Build
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: microsoft/setup-msbuild@v3
+      - uses: NuGet/setup-nuget@v4
+      - name: Restore packages
+        run: nuget restore fipha.sln
+      # The post-build event copies a private appsettings.config.secret that is
+      # not in the repository, so it is switched off here.
+      - name: Build
+        run: msbuild fipha.sln /m /p:Configuration=Release /p:Platform="Any CPU" /p:PostBuildEvent=
