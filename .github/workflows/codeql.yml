@@ -1,0 +1,75 @@
+name: CodeQL Advanced
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  schedule:
+    - cron: '23 3 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+
+    permissions:
+      contents: read
+      security-events: write
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: csharp
+            os: windows-latest
+            build-mode: manual
+          - language: actions
+            os: ubuntu-latest
+            build-mode: none
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - uses: microsoft/setup-msbuild@30375c66a4eea26614e0d39710365f22f8b0af57
+        if: matrix.language == 'csharp'
+
+      - uses: NuGet/setup-nuget@fd55a6f3b34392fa83fde1454582407d8c714123
+        if: matrix.language == 'csharp'
+
+      - name: Restore packages
+        if: matrix.language == 'csharp'
+        run: nuget restore fipha.sln
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+
+      - name: Build with MSBuild
+        if: matrix.language == 'csharp'
+        run: msbuild fipha.sln /t:Rebuild /m /p:Configuration=Release /p:Platform="Any CPU" /p:PostBuildEvent= /p:CompilerGeneratedFilesOutputPath="$env:RUNNER_TEMP\foxlab-generated-app"
+
+      - name: Build panel renderer regression tests
+        if: matrix.language == 'csharp'
+        run: msbuild tests/PanelRendererSmoke.csproj /t:Rebuild /m /p:Configuration=Release /p:CompilerGeneratedFilesOutputPath="$env:RUNNER_TEMP\foxlab-generated-tests"
+
+      - name: Run panel renderer regression tests
+        if: matrix.language == 'csharp'
+        shell: pwsh
+        run: |
+          & .\tests\bin\Release\PanelRendererSmoke.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Analyze
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
+        with:
+          category: "/language:${{ matrix.language }}"
