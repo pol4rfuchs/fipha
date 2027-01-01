@@ -12,9 +12,6 @@ using HADotNet.Core;
 using HADotNet.Core.Clients;
 using HADotNet.Core.Models;
 using TheArtOfDev.HtmlRenderer.WinForms;
-using RazorEngine;
-using RazorEngine.Templating;
-using RazorEngine.Text;
 using TheArtOfDev.HtmlRenderer.Core.Entities;
 using Image = System.Drawing.Image;
 using System.Globalization;
@@ -64,24 +61,6 @@ namespace fipha
         SensorPage4 = 17,
         SensorPage5 = 18
 
-    }
-
-    public class MyHtmlHelper
-    {
-        public IEncodedString Raw(string rawString)
-        {
-            return new RawString(rawString);
-        }
-    }
-
-    public abstract class HtmlSupportTemplateBase<T> : TemplateBase<T>
-    {
-        public HtmlSupportTemplateBase()
-        {
-            Html = new MyHtmlHelper();
-        }
-
-        public MyHtmlHelper Html { get; set; }
     }
 
     internal class FipPanel
@@ -833,7 +812,6 @@ namespace fipha
                 {
                     using (var graphics = Graphics.FromImage(fipImage))
                     {
-                        var currentMediaPlayerName = string.Empty;
                         var currentMediaPlayerTitle = string.Empty;
                         var currentMediaPlayerAlbumName = string.Empty;
                         var currentMediaPlayerSeriesName = string.Empty;
@@ -881,12 +859,6 @@ namespace fipha
 
                                     if (currentMediaPlayer != null)
                                     {
-
-                                        if (currentMediaPlayer.Attributes.ContainsKey("friendly_name"))
-                                        {
-                                            currentMediaPlayerName =
-                                                (string)currentMediaPlayer.Attributes["friendly_name"];
-                                        }
 
                                         if (currentMediaPlayer.Attributes.ContainsKey("media_title"))
                                         {
@@ -1067,11 +1039,7 @@ namespace fipha
                                     case LcdTab.None:
 
                                         str =
-                                            Engine.Razor.Run("init.cshtml", null, new
-                                            {
-                                                CurrentTab = CurrentTab,
-                                                CurrentPage = _currentPage
-                                            });
+                                            PanelRenderer.RenderInit();
 
                                         break;
                                     case LcdTab.NowPlayingPage1:
@@ -1081,23 +1049,9 @@ namespace fipha
                                     case LcdTab.NowPlayingPage5:
 
                                         str =
-                                            Engine.Razor.Run("nowplaying.cshtml", null, new
-                                            {
-                                                CurrentTab = CurrentTab,
-                                                CurrentPage = _currentPage,
-                                                CurrentCard = CurrentCard[(int)CurrentTab],
-
-                                                State = currentMediaPlayerState,
-
-                                                Title = currentMediaPlayerTitle,
-                                                AlbumName = currentMediaPlayerAlbumName,
-                                                SeriesName = currentMediaPlayerSeriesName,
-                                                Artist = currentMediaPlayerArtist,
-                                                PictureUrl = currentMediaPlayerPicture,
-                                                Season = currentMediaPlayerSeason,
-                                                Episode = currentMediaPlayerEpisode
-
-                                            });
+                                            PanelRenderer.RenderNowPlaying(currentMediaPlayerArtist, currentMediaPlayerTitle,
+                                                currentMediaPlayerAlbumName, currentMediaPlayerSeriesName,
+                                                currentMediaPlayerSeason, currentMediaPlayerEpisode, currentMediaPlayerPicture);
                                         break;
                                     case LcdTab.SensorPage1:
                                     case LcdTab.SensorPage2:
@@ -1106,20 +1060,8 @@ namespace fipha
                                     case LcdTab.SensorPage5:
 
                                         str =
-                                            Engine.Razor.Run("sensors.cshtml", null, new
-                                            {
-                                                CurrentTab = CurrentTab,
-                                                CurrentPage = _currentPage,
-                                                CurrentCard = CurrentCard[(int)CurrentTab],
-
-                                                ChartImageDisplayWidth = ChartImageDisplayWidth,
-                                                ChartImageDisplayHeight = ChartImageDisplayHeight,
-
-                                                PageIndex = (int)CurrentTab - (int)LcdTab.SensorPage1,
-
-                                                Page = App.SensorPages[(int)CurrentTab - (int)LcdTab.SensorPage1]
-
-                                            });
+                                            PanelRenderer.RenderSensors(App.SensorPages[(int)CurrentTab - (int)LcdTab.SensorPage1],
+                                                (int)CurrentTab - (int)LcdTab.SensorPage1, ChartImageDisplayWidth);
                                         break;
                                 }
 
@@ -1179,14 +1121,7 @@ namespace fipha
                         if (mustRender &&  CurrentTab != LcdTab.None)
                         {
                             var cardcaptionstr =
-                                Engine.Razor.Run("cardcaption.cshtml", null, new
-                                {
-                                    CurrentTab = CurrentTab,
-                                    CurrentPage = _currentPage,
-                                    CurrentCard = CurrentCard[(int)CurrentTab],
-
-                                    PlayerName = currentMediaPlayerName
-                                });
+                                PanelRenderer.RenderCardCaption(CurrentTab, App.NowPlayingPages, App.SensorPages);
 
                             _cardcaptionHtmlImage = HtmlRender.RenderToImage(cardcaptionstr,
                                 new Size(HtmlWindowUsableWidth, 26), Color.Black, App.CssData, null,
@@ -1279,13 +1214,8 @@ namespace fipha
                             if (mustRender)
                             {
                                 var menustr =
-                                    Engine.Razor.Run("menu.cshtml", null, new
-                                    {
-                                        CurrentTab = CurrentTab,
-                                        CurrentPage = _currentPage,
-                                        Cursor = _currentTabCursor,
-                                        
-                                    });
+                                    PanelRenderer.RenderMenu(CurrentTab, _currentPage, _currentTabCursor,
+                                        App.NowPlayingPages, App.SensorPages);
 
                                 _menuHtmlImage = HtmlRender.RenderToImage(menustr,
                                     new Size(HtmlMenuWindowWidth, HtmlMenuWindowHeight), Color.Black, App.CssData, null,

@@ -22,3 +22,13 @@ jobs:
       # not in the repository, so it is switched off here.
       - name: Build
         run: msbuild fipha.sln /m /p:Configuration=Release /p:Platform="Any CPU" /p:PostBuildEvent=
+      - name: Build panel renderer regression tests
+        run: msbuild tests/PanelRendererSmoke.csproj /m /p:Configuration=Release
+      - name: Run panel renderer regression tests
+        shell: powershell
+        run: |
+          & .\tests\bin\Release\PanelRendererSmoke.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $forbidden = Get-ChildItem fipha/bin/Release -Recurse -File |
+              Where-Object { $_.Name -in @('RazorEngine.dll', 'System.Web.Razor.dll') -or $_.Extension -eq '.cshtml' }
+          if ($forbidden) { throw "Legacy runtime template files found in build output." }

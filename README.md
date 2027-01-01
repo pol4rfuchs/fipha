@@ -12,6 +12,10 @@ If only the Now Playing Display / Sensor History is required, then no HWINFO or 
 
 HWINFO Sensor Entities will be AUTOMATICALLY added to Home Assistant via the MQTT Discovery process.
 
+## Display customization
+
+The panel markup is compiled into the application; runtime Razor/C# templates are no longer supported. Existing JSON page configuration, `Templates/styles.css` and `Templates/images/` remain available. When replacing an older installation, preserve your configuration and use a clean application directory to avoid retaining obsolete Razor DLLs and .cshtml files.
+
 # Now Playing
 
 ![Screenshot 1](https://i.imgur.com/UNOTXH2.jpeg)
