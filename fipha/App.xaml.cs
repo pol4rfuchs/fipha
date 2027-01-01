@@ -10,9 +10,6 @@ using System.Windows;
 using System.Windows.Media.Imaging;
 using Hardcodet.Wpf.TaskbarNotification;
 using log4net;
-using RazorEngine;
-using RazorEngine.Configuration;
-using RazorEngine.Templating;
 using TheArtOfDev.HtmlRenderer.Core;
 using SharpDX.DirectInput;
 using System.Collections.Specialized;
@@ -199,34 +196,11 @@ namespace fipha
 
                 if (EntityClient != null)
                 {
-                    var config = new TemplateServiceConfiguration
-                    {
-                        TemplateManager = new ResolvePathTemplateManager(new[] { Path.Combine(ExePath, "Templates") }),
-                        DisableTempFileLocking = true,
-                        BaseTemplateType = typeof(HtmlSupportTemplateBase<>) /*,
-                    Namespaces = new HashSet<string>(){
-                        "System",
-                        "System.Linq",
-                        "System.Collections",
-                        "System.Collections.Generic"
-                        }*/
-                    };
-
                     if (showSplashScreen)
                     {
                         splashScreen.Dispatcher.Invoke(() =>
-                            splashScreen.ProgressText.Text = "Loading cshtml templates...");
+                            splashScreen.ProgressText.Text = "Loading display styles...");
                     }
-
-                    Engine.Razor = RazorEngineService.Create(config);
-
-                    Engine.Razor.Compile("init.cshtml", null);
-                    Engine.Razor.Compile("menu.cshtml", null);
-                    Engine.Razor.Compile("cardcaption.cshtml", null);
-                    Engine.Razor.Compile("layout.cshtml", null);
-
-                    Engine.Razor.Compile("nowplaying.cshtml", null);
-                    Engine.Razor.Compile("sensors.cshtml", null);
 
                     CssData = TheArtOfDev.HtmlRenderer.WinForms.HtmlRender.ParseStyleSheet(
                         File.ReadAllText(Path.Combine(ExePath, "Templates\\styles.css")), true);
